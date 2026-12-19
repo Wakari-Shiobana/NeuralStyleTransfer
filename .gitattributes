@@ -1,0 +1,25 @@
+# Automatically normalize line endings for text files
+* text=auto
+
+# Python source files
+*.py text eol=lf
+
+# Markdown and configuration files
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Images and other binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.pth binary
+*.pt binary

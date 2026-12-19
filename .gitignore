@@ -1,0 +1,23 @@
+# Python Cache
+__pycache__/
+*.pyc
+*.py[cod]
+
+# Virtual Environments
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Assets
+assets/
+
+# Results
+results/
+
+# Python Packaging
+dist/
+build/
+*.egg-info/
