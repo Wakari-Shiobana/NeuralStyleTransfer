@@ -10,12 +10,12 @@ def gram_matrix(features: torch.Tensor) -> torch.Tensor:
     return gram
 
 def single_layer_style_loss(output_features: torch.Tensor, style_features: torch.Tensor) -> torch.Tensor:
-    _, channels, height, width = output_features.shape
+    _, _, height, width = output_features.shape
 
     output_gram = gram_matrix(output_features)
     style_gram = gram_matrix(style_features)
 
-    loss =  torch.mean((output_gram - style_gram) ** 2) / (4.0 * (channels * height * width) ** 2)
+    loss =  torch.mean((output_gram - style_gram) ** 2) / (4.0 * (height * width) ** 2)
 
     return loss
 

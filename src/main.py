@@ -3,7 +3,7 @@ import argparse
 from src.config import *
 from src.models.vgg import VGG19FeatureExtractor
 from src.utils.image import load_image, save_image
-from src.utils.visualization import plot_loss, plot_learning_rate
+from src.utils.visualization import show_image, plot_loss
 from src.experiments.style_transfer import StyleTransfer
 
 def parse_args():
@@ -23,6 +23,8 @@ def main():
     # load content and style images
     args = parse_args()
 
+    print(f"Content: {args.content}, Style: {args.style}")
+
     content_path = CONTENT_DIR / f"{args.content}.jpg"
     style_path = STYLE_DIR / f"{args.style}.jpg"
 
@@ -39,12 +41,11 @@ def main():
         feature_extractor=feature_extractor,
         content_layer=CONTENT_LAYER,
         style_layers=STYLE_LAYERS,
-        content_weight=CONTENT_WEIGHT,
-        style_weight=STYLE_WEIGHT
+        content_weight=CONTENT_WEIGHT
     )
 
     # Optimize
-    output, loss_history, learning_rates = transfer.optimize(
+    output, loss_history = transfer.optimize(
         num_steps=NUM_STEPS,
         learning_rate=LEARNING_RATE,
         optimizer_type=OPTIMIZER_TYPE,
@@ -59,8 +60,8 @@ def main():
     results_dir.mkdir(parents=True, exist_ok=True)
 
     save_image(output, results_dir / OUTPUT_NAME)
+    show_image(output, title="Output")
     plot_loss(loss_history, log_scale=LOG_SCALE, save_path=results_dir / LOSS_CURVE_NAME)
-    plot_learning_rate(learning_rates, save_path=results_dir / LEARNING_RATE_CURVE_NAME)
 
     print(f"Results saved to {results_dir}.")
 

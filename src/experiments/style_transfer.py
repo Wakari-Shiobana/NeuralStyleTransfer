@@ -4,8 +4,7 @@ from src.losses.content_loss import content_loss
 from src.losses.style_loss import multi_layer_style_loss
 
 class StyleTransfer:
-    def __init__(self, content_image, style_image, feature_extractor, content_layer="relu4_2", style_layers=None,
-    content_weight: float=1.0, style_weight: float=1e4):
+    def __init__(self, content_image, style_image, feature_extractor, content_layer="relu4_2", style_layers=None, content_weight: float=1e-3):
         if style_layers is None:
             style_layers = [
                 "relu1_1",
@@ -19,9 +18,9 @@ class StyleTransfer:
         self.style_image = style_image
         self.feature_extractor = feature_extractor
         self.content_layer = content_layer
-        self.style_layers = style_layers
+        self.style_layers = list(style_layers)
         self.content_weight = content_weight
-        self.style_weight = style_weight
+        self.style_weight = 1.0 - content_weight
 
         with torch.no_grad():
             content_features = self.feature_extractor(self.content_image, layers=[self.content_layer])
@@ -43,12 +42,14 @@ class StyleTransfer:
         output_content_loss = content_loss(output_content_features, self.content_features)
         output_style_loss = multi_layer_style_loss(output_features, self.style_features, self.style_layers)
 
-        total_loss = self.content_weight * output_content_loss + self.style_weight * output_style_loss
+        weighted_content_loss = self.content_weight * output_content_loss
+        weighted_style_loss = self.style_weight * output_style_loss
 
-        return total_loss, output_content_loss, output_style_loss
+        total_loss = weighted_content_loss + weighted_style_loss
 
-    def optimize(self, num_steps: int=1000, learning_rate: float=1e-4, optimizer_type: str="adam",
-    use_scheduler: bool=False, weight_decay: float=0.0, eta_min: float=1e-6, log_interval: int=50):
+        return total_loss, output_content_loss, output_style_loss, weighted_content_loss, weighted_style_loss
+
+    def optimize(self, num_steps: int=1000, learning_rate: float=1e-4, optimizer_type: str="adam", use_scheduler: bool=False, weight_decay: float=0.0, eta_min: float=1e-6, log_interval: int=50):
         if num_steps <= 0:
             raise ValueError("Number of steps must be positive.")
 
@@ -74,13 +75,15 @@ class StyleTransfer:
             "total": [],
             "content": [],
             "style": [],
+            "weighted_content": [],
+            "weighted_style": []
         }
-        learning_rates = []
 
         for step in range(num_steps):
             optimizer.zero_grad()
 
-            total_loss, output_content_loss, output_style_loss = self.compute_loss()
+            total_loss, output_content_loss, output_style_loss, weighted_content_loss, weighted_style_loss = self.compute_loss()
+
             total_loss.backward()
             optimizer.step()
 
@@ -90,7 +93,8 @@ class StyleTransfer:
             loss_history["total"].append(total_loss.item())
             loss_history["content"].append(output_content_loss.item())
             loss_history["style"].append(output_style_loss.item())
-            learning_rates.append(optimizer.param_groups[0]["lr"])
+            loss_history["weighted_content"].append(weighted_content_loss.item())
+            loss_history["weighted_style"].append(weighted_style_loss.item())
 
             if use_scheduler:
                 scheduler.step()
@@ -103,4 +107,4 @@ class StyleTransfer:
                     f"Style loss: {output_style_loss.item():.6e}"
                 )
 
-        return self.output_image.detach(), loss_history, learning_rates
+        return self.output_image.detach(), loss_history

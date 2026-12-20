@@ -50,18 +50,23 @@ A cuda-compatible GPU is recommended but not required.
 
 **Installation**
 Clone the repository:
+<<<<<<< HEAD
 
 git clone <repository-url>
+=======
+```shell
+git clone https://github.com/Wakari-Shiobana/NeuralStyleTransfer.git
+>>>>>>> 3172014 (Add content loss normalization)
 cd NeuralStyleTransfer
-
+```
 Create and activate a virtual environment if desired:
-
+```shell
 python -m venv .venv
-
+```
 Install the dependencies:
-
+```shell
 pip install torch torchvision numpy pillow matplotlib
-
+```
 For GPU acceleration, install a PyTorch version compatible with your CUDA environment. Refer to [Official PyTorch installation guide](https://pytorch.org/get-started/locally/).
 
 ## Preparation
@@ -80,23 +85,23 @@ The default image resolution is 512 * 512. Images are resized and centre-cropped
 
 ## Usage
 Run the style transfer program from the project root:
-
+```shell
 python -m src.main -c city -s impressionism
-
+```
 For another combination:
-
+```shell
 python -m src.main -c park -s anime
-
+```
 View available command-line arguments:
-
+```shell
 python -m src.main --help
-
+```
 ## Results
 Results are organized by content-style image pairs.
 For example, running:
-
+```shell
 python -m src.main -c park -s impressionism
-
+```
 produces the following directory structure:
 results/
 └── park_impressionism/
@@ -118,3 +123,5 @@ The project is organized around the following experimental tasks assigned by pro
 ## License
 This project is licensed under the MIT License.
 See the [LICENSE](LICENSE) file for details.
+
+Hope you a nice adventure through my project!

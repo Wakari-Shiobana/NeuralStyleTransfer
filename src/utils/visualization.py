@@ -50,9 +50,8 @@ def show_images(images: list[torch.Tensor], titles: list[str] | None=None) -> No
     plt.tight_layout()
     plt.show()
 
-def plot_loss(loss_history: dict, title: str="Loss Curve",
-log_scale: bool=False, save_path: str | None=None) -> None:
-    required_keys = ["total", "content", "style"]
+def plot_loss(loss_history: dict, title: str="Loss Curve", log_scale: bool=False, save_path: str | None=None) -> None:
+    required_keys = ["total", "content", "style", "weighted_content", "weighted_style"]
 
     for key in required_keys:
         if key not in loss_history:
@@ -67,6 +66,8 @@ log_scale: bool=False, save_path: str | None=None) -> None:
     axis.plot(range(size), loss_history["total"], label="Total Loss")
     axis.plot(range(size), loss_history["content"], label="Content Loss")
     axis.plot(range(size), loss_history["style"], label="Style Loss")
+    axis.plot(range(size), loss_history["weighted_content"], label="Weighted Content Loss")
+    axis.plot(range(size), loss_history["weighted_style"], label="Weighted Style Loss")
 
     if log_scale:
         axis.set_yscale("log")
@@ -85,28 +86,4 @@ log_scale: bool=False, save_path: str | None=None) -> None:
         save_path.parent.mkdir(parents=True, exist_ok=True)
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
     
-    plt.show()
-
-def plot_learning_rate(learning_rates: list, title: str="Learning Rate Curve", save_path: str | None=None) -> None:
-    size = len(learning_rates)
-    if size == 0:
-        raise ValueError("Learning rate history is empty.")
-   
-    plt.figure(figsize=(10, 5))
-    plt.plot(range(size), learning_rates, label="Learning Rate")
-
-    plt.xlabel("Iteration")
-    plt.ylabel("Learning Rate")
-    plt.title(title)
-
-    plt.legend()
-    plt.grid(True, alpha=0.3)
-
-    plt.tight_layout()
-
-    if save_path is not None:
-        save_path = Path(save_path)
-        save_path.parent.mkdir(parents=True, exist_ok=True)
-        plt.savefig(save_path, dpi=300, bbox_inches="tight")
-
     plt.show()
