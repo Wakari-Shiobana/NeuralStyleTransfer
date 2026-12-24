@@ -1,4 +1,5 @@
 import torch
+from pathlib import Path
 
 from src.models.vgg import VGG19FeatureExtractor
 from src.utils.image import load_image, save_image
@@ -32,19 +33,11 @@ def test_style_transfer():
 
     print("Output initialization test passed.")
 
-    total_loss, content_loss, style_loss, weighted_content_loss, weighted_style_loss = transfer.compute_loss()
+    losses = transfer.compute_loss()
 
-    print(f"Total loss: {total_loss.item():.6e}")
-    print(f"Content loss: {content_loss.item():.6e}")
-    print(f"Style loss: {style_loss.item():.6e}")
-    print(f"Weighted content loss: {weighted_content_loss.item():.6e}")
-    print(f"Weighted style loss: {weighted_style_loss.item():.6e}")
-
-    assert total_loss.requires_grad
-    assert content_loss.requires_grad
-    assert style_loss.requires_grad
-    assert weighted_content_loss.requires_grad
-    assert weighted_style_loss.requires_grad
+    for name, loss in losses.items():
+        print(f"Loss {name}: {loss.item():.6e}")
+        assert loss.requires_grad
 
     print("Loss computation test passed.")
 
@@ -55,9 +48,12 @@ def test_style_transfer():
 
     print("Optimization test passed.")
 
-    save_image(output, save_path="results/test/output_test.png")
-    plot_loss(loss_history, save_path="results/test/loss_curve_test.png")
-    plot_loss(loss_history, title="Loss Curve Log", log_scale=True, save_path="results/test/loss_curve_log_test.png")
+    save_dir = Path("results/test/test_style_transfer")
+    save_dir.mkdir(parents=True, exist_ok=True)
+
+    save_image(output, save_path=save_dir / "output.png")
+    plot_loss(loss_history, save_path=save_dir / "loss_curve.png")
+    plot_loss(loss_history, log_scale=True, save_path=save_dir / "loss_curve_log.png")
 
     print("Curve visualization test passed.")
 

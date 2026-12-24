@@ -3,34 +3,30 @@ from torchvision import transforms
 from pathlib import Path
 from PIL import Image
 
-IMAGE_SIZE = 512
-
-def load_image(image_path: str | Path, image_size: int=IMAGE_SIZE,
-device: torch.device | str="cpu") -> torch.Tensor:
-    image_path = Path(image_path)
+def load_image(image_path: Path, image_size: int | None=None, center_crop: bool=False, device: torch.device="cuda") -> torch.Tensor:
     if not image_path.is_file():
         raise FileExistsError(f"Image not fount: {image_path}")
 
-    if image_size <= 0:
+    if image_size is not None and image_size <= 0:
         raise ValueError("Image size must be positive.")
 
-    image = Image.open(image_path).convert("RGB")
+    transform_list = []
+    if image_size is not None:
+        transform_list.append(transforms.Resize(image_size))
+        if center_crop:
+            transform_list.append(transforms.CenterCrop(image_size))
+    transform_list.append(transforms.ToTensor())
+    transform = transforms.Compose(transform_list)
 
-    transform = transforms.Compose([
-        transforms.Resize(image_size),
-        transforms.CenterCrop(image_size),
-        transforms.ToTensor()
-    ])
+    with Image.open(image_path) as image:
+        image = image.convert("RGB")
+        image = transform(image)
 
-    image = transform(image)
-    image = image.unsqueeze(0)
-    image = image.to(device)
+    image = image.unsqueeze(0).to(device)
 
     return image
 
-def save_image(image: torch.Tensor, save_path: str | Path) -> None:
-    save_path = Path(save_path)
-
+def save_image(image: torch.Tensor, save_path: Path) -> None:
     if image.ndim == 4:
         if image.shape[0] != 1:
             raise ValueError("Expected a batch size of 1.")

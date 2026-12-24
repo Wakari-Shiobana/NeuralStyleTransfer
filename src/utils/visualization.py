@@ -36,7 +36,7 @@ def show_images(images: list[torch.Tensor], titles: list[str] | None=None) -> No
     if titles is not None and len(titles) != size:
         raise ValueError("Number of titles must match number of images.")
 
-    fig, axes = plt.subplots(1, size, figsize=(5 * size, 5.5), squeeze=False)
+    _, axes = plt.subplots(1, size, figsize=(5 * size, 5.5), squeeze=False)
 
     for i, image in enumerate(images):
         image = tensor_to_image(image)
@@ -50,12 +50,9 @@ def show_images(images: list[torch.Tensor], titles: list[str] | None=None) -> No
     plt.tight_layout()
     plt.show()
 
-def plot_loss(loss_history: dict, title: str="Loss Curve", log_scale: bool=False, save_path: str | None=None) -> None:
-    required_keys = ["total", "content", "style", "weighted_content", "weighted_style"]
-
-    for key in required_keys:
-        if key not in loss_history:
-            raise ValueError(f"Missing '{key}' in loss history.")
+def plot_loss(loss_history: dict, title: str="Loss Curve", log_scale: bool=False, save_path: Path | None=None) -> None:
+    if "total" not in loss_history:
+        raise ValueError("Missing total loss in loss history.")
 
     size = len(loss_history["total"])
     if size == 0:
@@ -63,12 +60,9 @@ def plot_loss(loss_history: dict, title: str="Loss Curve", log_scale: bool=False
 
     _, axis = plt.subplots(figsize=(10, 6))
 
-    axis.plot(range(size), loss_history["total"], label="Total Loss")
-    axis.plot(range(size), loss_history["content"], label="Content Loss")
-    axis.plot(range(size), loss_history["style"], label="Style Loss")
-    axis.plot(range(size), loss_history["weighted_content"], label="Weighted Content Loss")
-    axis.plot(range(size), loss_history["weighted_style"], label="Weighted Style Loss")
-
+    for name, loss in loss_history.items():
+        axis.plot(range(size), loss, label=name)
+    
     if log_scale:
         axis.set_yscale("log")
 
@@ -82,7 +76,6 @@ def plot_loss(loss_history: dict, title: str="Loss Curve", log_scale: bool=False
     plt.tight_layout()
 
     if save_path is not None:
-        save_path = Path(save_path)
         save_path.parent.mkdir(parents=True, exist_ok=True)
         plt.savefig(save_path, dpi=300, bbox_inches="tight")
     

@@ -17,6 +17,12 @@ assets/
 # Results
 results/
 
+# Datasets
+data/
+
+# Model Checkpoints
+checkpoints/
+
 # Python Packaging
 dist/
 build/

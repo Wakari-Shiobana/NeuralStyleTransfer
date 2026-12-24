@@ -4,7 +4,7 @@ from src.losses.content_loss import content_loss
 from src.losses.style_loss import multi_layer_style_loss
 
 class StyleTransfer:
-    def __init__(self, content_image, style_image, feature_extractor, content_layer="relu4_2", style_layers=None, content_weight: float=1e-3):
+    def __init__(self, content_image, style_image, feature_extractor, content_layer="relu4_2", style_layers=None, content_weight=1e-3):
         if style_layers is None:
             style_layers = [
                 "relu1_1",
@@ -47,7 +47,15 @@ class StyleTransfer:
 
         total_loss = weighted_content_loss + weighted_style_loss
 
-        return total_loss, output_content_loss, output_style_loss, weighted_content_loss, weighted_style_loss
+        losses = {
+            "total": total_loss,
+            "content": output_content_loss,
+            "style": output_style_loss,
+            "weighted_content": weighted_content_loss,
+            "weighted_style": weighted_style_loss
+        }
+
+        return losses
 
     def optimize(self, num_steps: int=1000, learning_rate: float=1e-4, optimizer_type: str="adam", use_scheduler: bool=False, weight_decay: float=0.0, eta_min: float=1e-6, log_interval: int=50):
         if num_steps <= 0:
@@ -70,41 +78,29 @@ class StyleTransfer:
 
         if use_scheduler:
             scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=num_steps, eta_min=eta_min)
-        
-        loss_history = {
-            "total": [],
-            "content": [],
-            "style": [],
-            "weighted_content": [],
-            "weighted_style": []
-        }
 
+        loss_history = {}
+        
         for step in range(num_steps):
             optimizer.zero_grad()
 
-            total_loss, output_content_loss, output_style_loss, weighted_content_loss, weighted_style_loss = self.compute_loss()
+            losses = self.compute_loss()
 
-            total_loss.backward()
+            losses["total"].backward()
             optimizer.step()
 
             with torch.no_grad():
                 self.output_image.clamp_(0.0, 1.0)
 
-            loss_history["total"].append(total_loss.item())
-            loss_history["content"].append(output_content_loss.item())
-            loss_history["style"].append(output_style_loss.item())
-            loss_history["weighted_content"].append(weighted_content_loss.item())
-            loss_history["weighted_style"].append(weighted_style_loss.item())
+            for name, loss in losses.items():
+                loss_history.setdefault(name, []).append(loss.item())
 
             if use_scheduler:
                 scheduler.step()
 
             if (step + 1) % log_interval == 0 or (step == 0 or step + 1 == num_steps):
-                print(
-                    f"Step [{step+1}/{num_steps}] "
-                    f"Total loss: {total_loss.item():.6e}, "
-                    f"Content loss: {output_content_loss.item():.6e}, "
-                    f"Style loss: {output_style_loss.item():.6e}"
-                )
+                print(f"Step [{step + 1}/{num_steps}]")
+                for name, loss in losses.items():
+                    print(f"Loss {name}: {loss.item():.6e}")
 
         return self.output_image.detach(), loss_history
